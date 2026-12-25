@@ -1,0 +1,1639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Love Words Flower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Naskh+Arabic&family=Noto+Nastaliq+Urdu&family=Noto+Serif&family=Noto+Serif+Armenian&family=Noto+Serif+Bengali&family=Noto+Serif+Devanagari&family=Noto+Serif+Ethiopic&family=Noto+Serif+Georgian&family=Noto+Serif+Gujarati&family=Noto+Serif+Gurmukhi&family=Noto+Serif+Hebrew&family=Noto+Serif+JP&family=Noto+Serif+KR&family=Noto+Serif+Kannada&family=Noto+Serif+Khmer&family=Noto+Serif+Lao&family=Noto+Serif+Malayalam&family=Noto+Serif+Myanmar&family=Noto+Serif+Oriya&family=Noto+Serif+SC&family=Noto+Serif+Sinhala&family=Noto+Serif+TC&family=Noto+Serif+Tamil&family=Noto+Serif+Telugu&family=Noto+Serif+Thai&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; color: #ffe9f2; background: #070306;
+    font-family: "Cormorant Garamond", Georgia, "Noto Serif", serif;
+  }
+  #stage { position: fixed; inset: 0; }
+  canvas#gl { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas#gl:active { cursor: grabbing; }
+  .footer {
+    position: fixed; left: 16px; right: 16px;
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 14px);
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 14px;
+    pointer-events: none; z-index: 4;
+  }
+  .credit { font-size: 13px; line-height: 1.4; color: rgba(255,205,224,.62); max-width: 62%; }
+  .credit .hint { color: rgba(255,205,224,.85); font-style: italic; }
+  #replay {
+    pointer-events: auto; min-height: 46px; min-width: 104px; padding: 10px 20px;
+    border-radius: 999px; border: 1px solid rgba(255,150,195,.55);
+    background: rgba(46,8,28,.72); color: #ffd7e8;
+    font-family: inherit; font-size: 17px; line-height: 1; letter-spacing: .04em; cursor: pointer;
+    box-shadow: 0 0 18px rgba(255,46,136,.28), inset 0 0 12px rgba(255,46,136,.14);
+    backdrop-filter: blur(6px);
+  }
+  #replay:active { transform: scale(.97); }
+  /* Instant visible loading shell — never a black screen */
+  #shell {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; text-align: center;
+    padding: 24px; transition: opacity .9s ease; z-index: 5; background: #070306;
+  }
+  #shell.gone { opacity: 0; pointer-events: none; }
+  .bud { position: relative; width: 92px; height: 92px; }
+  .bud i {
+    position: absolute; left: 50%; top: 50%; width: 34px; height: 52px;
+    margin: -46px 0 0 -17px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+    background: radial-gradient(closest-side, rgba(255,170,205,.95), rgba(255,46,136,.35) 70%, transparent);
+    transform-origin: 50% 92%; animation: sway 3.2s ease-in-out infinite alternate;
+  }
+  .bud i:nth-child(1){ transform: rotate(-38deg); opacity:.75; }
+  .bud i:nth-child(2){ transform: rotate(-14deg); }
+  .bud i:nth-child(3){ transform: rotate(14deg); }
+  .bud i:nth-child(4){ transform: rotate(38deg); opacity:.75; }
+  @keyframes sway { from { filter: brightness(.9);} to { filter: brightness(1.25);} }
+  #shell .bn { font-size: clamp(28px, 8vw, 42px); color: #ffd7e8; text-shadow: 0 0 24px rgba(255,46,136,.5); }
+  #shell .msg { font-style: italic; color: rgba(255,214,230,.85); font-size: 17px; }
+  #retry {
+    display: none; min-height: 46px; padding: 10px 22px; border-radius: 999px;
+    border: 1px solid rgba(255,150,195,.6); background: rgba(46,8,28,.8);
+    color: #ffd7e8; font-family: inherit; font-size: 18px; cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) { .bud i { animation: none; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl" aria-label="A peony-rose made only of sentences meaning I love you in 117 languages. Drag to orbit, pinch to zoom."></canvas></div>
+
+<div class="footer">
+  <div class="credit">
+    <div class="hint">Drag to orbit · pinch or scroll to zoom</div>
+    <div>Made by <i>Love Words Flower</i> · JISAN AHMED</div>
+  </div>
+  <button id="replay" type="button" aria-label="Replay the flower growing">↻ Replay</button>
+</div>
+
+<div id="shell" role="status">
+  <div class="bud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="bn"><h1>LOVE FOR YOU</div>
+  <div class="bn"><h5>developed by jisan</div>
+  <div class="msg" id="shellMsg">Gathering sentences from the dark…</div>
+  <button id="retry" type="button">Try again</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* “I love you” in 117 languages, each in its own script.
+     [language, text, font key, rtl?] */
+  var LANGS = [
+    ["English","I Love You","latin"],["Hindi","मैं तुमसे प्यार करता हूँ","devanagari"],
+    ["Bengali","আমি তোমাকে ভালোবাসি","bengali"],["French","Je t'aime","latin"],
+    ["Spanish","Te amo","latin"],["Portuguese","Eu te amo","latin"],
+    ["Italian","Ti amo","latin"],["German","Ich liebe dich","latin"],
+    ["Japanese","愛してる","jp"],["Korean","사랑해","kr"],
+    ["Chinese (Simplified)","我爱你","sc"],["Arabic","أحبك","arabic",1],
+    ["Russian","Я тебя люблю","latin"],["Turkish","Seni seviyorum","latin"],
+    ["Thai","ฉันรักคุณ","thai"],["Greek","Σ' αγαπώ","greek"],
+    ["Dutch","Ik hou van jou","latin"],["Indonesian","Aku cinta kamu","latin"],
+    ["Chinese (Traditional)","我愛你","tc"],["Marathi","मी तुझ्यावर प्रेम करतो","devanagari"],
+    ["Nepali","म तिमीलाई माया गर्छु","devanagari"],["Tamil","நான் உன்னை காதலிக்கிறேன்","tamil"],
+    ["Telugu","నేను నిన్ను ప్రేమిస్తున్నాను","telugu"],["Gujarati","હું તને પ્રેમ કરું છું","gujarati"],
+    ["Kannada","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ","kannada"],["Malayalam","ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു","malayalam"],
+    ["Punjabi","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ","gurmukhi"],["Odia","ମୁଁ ତୁମକୁ ଭଲ ପାଏ","oriya"],
+    ["Urdu","میں تم سے محبت کرتا ہوں","urdu",1],["Persian","دوستت دارم","arabic",1],
+    ["Hebrew","אני אוהב אותך","hebrew",1],["Sinhala","මම ඔයාට ආදරෙයි","sinhala"],
+    ["Khmer","ខ្ញុំស្រលាញ់អ្នក","khmer"],["Armenian","Ես քեզ սիրում եմ","armenian"],
+    ["Georgian","მიყვარხარ","georgian"],["Amharic","እወድሃለሁ","ethiopic"],
+    ["Ukrainian","Я тебе кохаю","latin"],["Kazakh","Мен сені сүйемін","latin"],
+    ["Mongolian","Би чамд хайртай","latin"],["Vietnamese","Anh yêu em","latin"],
+    ["Filipino","Mahal kita","latin"],["Malay","Saya cintakan awak","latin"],
+    ["Swahili","Nakupenda","latin"],["Zulu","Ngiyakuthanda","latin"],
+    ["Polish","Kocham cię","latin"],["Czech","Miluji tě","latin"],
+    ["Hungarian","Szeretlek","latin"],["Romanian","Te iubesc","latin"],
+    ["Swedish","Jag älskar dig","latin"],["Norwegian","Jeg elsker deg","latin"],
+    ["Danish","Jeg elsker dig","latin"],["Finnish","Minä rakastan sinua","latin"],
+    ["Icelandic","Ég elska þig","latin"],["Irish","Tá grá agam duit","latin"],
+    ["Welsh","Rwy'n dy garu di","latin"],["Catalan","T'estimo","latin"],
+    ["Hawaiian","Aloha au iā ʻoe","latin"],["Māori","Kei te aroha au ki a koe","latin"],
+    ["Esperanto","Mi amas vin","latin"],["Sanskrit","अहं त्वयि स्निह्यामि","devanagari"],
+    ["Assamese","মই তোমাক ভাল পাওঁ","bengali"],["Korean (formal)","사랑합니다","kr"],
+    ["Lao","ຂ້ອຍຮັກເຈົ້າ","lao"],["Burmese","ချစ်တယ်","myanmar"],
+    ["Pashto","زه تا سره مینه لرم","arabic",1],["Yiddish","איך האָב דיך ליב","hebrew",1],
+    ["Afrikaans","Ek het jou lief","latin"],["Albanian","Të dua","latin"],
+    ["Basque","Maite zaitut","latin"],["Belarusian","Я цябе кахаю","latin"],
+    ["Bulgarian","Обичам те","latin"],["Croatian","Volim te","latin"],
+    ["Serbian","Волим те","latin"],["Macedonian","Те сакам","latin"],
+    ["Slovak","Ľúbim ťa","latin"],["Slovenian","Ljubim te","latin"],
+    ["Estonian","Ma armastan sind","latin"],["Latvian","Es tevi mīlu","latin"],
+    ["Lithuanian","Aš tave myliu","latin"],["Galician","Quérote","latin"],
+    ["Luxembourgish","Ech hunn dech gär","latin"],["Maltese","Inħobbok","latin"],
+    ["Scottish Gaelic","Tha gaol agam ort","latin"],["Faroese","Eg elski teg","latin"],
+    ["Breton","Da garout a ran","latin"],["Occitan","T'aimi","latin"],
+    ["Corsican","Ti tengu caru","latin"],["West Frisian","Ik hâld fan dy","latin"],
+    ["Yoruba","Mo nifẹ rẹ","latin"],["Igbo","A hụrụ m gị n'anya","latin"],
+    ["Hausa","Ina son ka","latin"],["Somali","Waan ku jeclahay","latin"],
+    ["Xhosa","Ndiyakuthanda","latin"],["Malagasy","Tiako ianao","latin"],
+    ["Kinyarwanda","Ndagukunda","latin"],["Tswana","Ke a go rata","latin"],
+    ["Shona","Ndinokuda","latin"],["Chichewa","Ndimakukonda","latin"],
+    ["Lingala","Nalingi yo","latin"],["Wolof","Dama la nob","latin"],
+    ["Oromo","Sin jaalladha","latin"],["Azerbaijani","Səni sevirəm","latin"],
+    ["Uzbek","Men seni sevaman","latin"],["Turkmen","Men seni söýýärin","latin"],
+    ["Kyrgyz","Мен сени сүйөм","latin"],["Tatar","Мин сине яратам","latin"],
+    ["Tajik","Ман туро дӯст медорам","latin"],["Kurdish (Kurmanji)","Ez ji te hez dikim","latin"],
+    ["Javanese","Aku tresna marang kowe","latin"],["Sundanese","Abdi bogoh ka anjeun","latin"],
+    ["Cebuano","Gihigugma tika","latin"],["Samoan","Ou te alofa ia te oe","latin"],
+    ["Tongan","ʻOku ou ʻofa atu","latin"],["Fijian","Au domoni iko","latin"],
+    ["Haitian Creole","Mwen renmen ou","latin"],["Quechua","Munakuyki","latin"],
+    ["Guarani","Rohayhu","latin"]
+  ];
+  var FONT_FAMILY = {
+    latin: '"Cormorant Garamond"', greek: '"Noto Serif"', devanagari: '"Noto Serif Devanagari"',
+    bengali: '"Noto Serif Bengali"', jp: '"Noto Serif JP"', kr: '"Noto Serif KR"',
+    sc: '"Noto Serif SC"', tc: '"Noto Serif TC"', arabic: '"Noto Naskh Arabic"',
+    thai: '"Noto Serif Thai"', hebrew: '"Noto Serif Hebrew"', tamil: '"Noto Serif Tamil"',
+    telugu: '"Noto Serif Telugu"', gujarati: '"Noto Serif Gujarati"', kannada: '"Noto Serif Kannada"',
+    malayalam: '"Noto Serif Malayalam"', gurmukhi: '"Noto Serif Gurmukhi"', oriya: '"Noto Serif Oriya"',
+    urdu: '"Noto Nastaliq Urdu"', sinhala: '"Noto Serif Sinhala"', khmer: '"Noto Serif Khmer"',
+    armenian: '"Noto Serif Armenian"', georgian: '"Noto Serif Georgian"', ethiopic: '"Noto Serif Ethiopic"',
+    lao: '"Noto Serif Lao"', myanmar: '"Noto Serif Myanmar"'
+  };
+  var FONT_FALLBACK = '"Nirmala UI","Noto Sans","Segoe UI","Yu Gothic","Malgun Gothic","Microsoft YaHei","Leelawadee UI",serif';
+  function fontStack(key) { return (FONT_FAMILY[key] || '"Noto Serif"') + "," + FONT_FALLBACK; }
+
+  var shell = document.getElementById("shell");
+  var shellMsg = document.getElementById("shellMsg");
+  var retryBtn = document.getElementById("retry");
+  function fail(msg) {
+    shell.classList.remove("gone");
+    shellMsg.textContent = msg;
+    retryBtn.style.display = "block";
+  }
+  retryBtn.addEventListener("click", function () { location.reload(); });
+
+  /* ---------- small math helpers (vectors are [x,y,z]) ---------- */
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function mix(a, b, t) { return a + (b - a) * t; }
+  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+  function v3(x, y, z) { return [x || 0, y || 0, z || 0]; }
+  function vadd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function vsub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function vscale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+  function vdot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function vcross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function vlen(a) { return Math.hypot(a[0], a[1], a[2]); }
+  function vnorm(a) { var l = vlen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function vlerp(a, b, t) { return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; }
+  function srgbToLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function hexLinear(h) {
+    return [
+      srgbToLinear(parseInt(h.slice(1, 3), 16) / 255),
+      srgbToLinear(parseInt(h.slice(3, 5), 16) / 255),
+      srgbToLinear(parseInt(h.slice(5, 7), 16) / 255)
+    ];
+  }
+  function paletteColor(stops, t) {
+    t = clamp(t, 0, 1);
+    for (var i = 1; i < stops.length; i++) {
+      if (t <= stops[i][0]) {
+        var a = stops[i - 1], b = stops[i];
+        return vlerp(hexLinear(a[1]), hexLinear(b[1]), (t - a[0]) / (b[0] - a[0]));
+      }
+    }
+    return hexLinear(stops[stops.length - 1][1]);
+  }
+  function rng32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* Shuffled rotation through every language; Bengali woven in a little
+     more often so it keeps surfacing in the bloom. */
+  function Picker(entries, rnd) { this.entries = entries; this.rnd = rnd; this.bag = []; }
+  Picker.prototype.refill = function () {
+    var b = this.entries.slice();
+    for (var i = 0; i < this.entries.length; i++) {
+      if (this.entries[i].lang === "Bengali") { for (var k = 0; k < 5; k++) b.push(this.entries[i]); }
+    }
+    for (var j = b.length - 1; j > 0; j--) {
+      var m = Math.floor(this.rnd() * (j + 1));
+      var tmp = b[j]; b[j] = b[m]; b[m] = tmp;
+    }
+    this.bag = this.bag.concat(b);
+  };
+  Picker.prototype.next = function (maxAspect) {
+    if (maxAspect === undefined) maxAspect = Infinity;
+    if (this.bag.length < 24) this.refill();
+    for (var i = 0; i < 24 && i < this.bag.length; i++) {
+      if (this.bag[i].aspect <= maxAspect) return this.bag.splice(i, 1)[0];
+    }
+    return null;
+  };
+
+  /* ---------- text atlas: every sentence drawn once, shaped by the browser ---------- */
+  function loadFonts() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    var seen = {}, jobs = [];
+    LANGS.forEach(function (L) {
+      var fam = FONT_FAMILY[L[2]];
+      if (!fam || seen[fam]) return;
+      seen[fam] = 1;
+      jobs.push(document.fonts.load("600 84px " + fam, L[1]).catch(function () {}));
+    });
+    return Promise.race([
+      Promise.all(jobs),
+      new Promise(function (res) { setTimeout(res, 3000); })
+    ]);
+  }
+
+  function buildAtlas() {
+    var FONT_PX = 84, CELL = 128, PAD = 16, ATLAS_W = 4096;
+    var SIZE = { latin: 1.18, greek: 1.06, urdu: 0.78, jp: 0.95, kr: 0.95, sc: 0.95, tc: 0.95, arabic: 1.1, hebrew: 1.05 };
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext("2d");
+    var measured = LANGS.map(function (L) {
+      var px = FONT_PX * (SIZE[L[2]] || 1), m = null;
+      for (var i = 0; i < 6; i++) {
+        ctx.font = "600 " + px + "px " + fontStack(L[2]);
+        ctx.direction = L[3] ? "rtl" : "ltr";
+        m = ctx.measureText(L[1]);
+        var ink = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+        if (ink <= CELL - PAD * 1.5) break;
+        px *= (CELL - PAD * 1.5) / ink;
+      }
+      var inkW = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+      return { lang: L[0], text: L[1], font: L[2], rtl: !!L[3], px: px, w: inkW + PAD * 2, x: 0, y: 0 };
+    });
+    var x = 0, y = 0;
+    measured.forEach(function (e) {
+      if (x + e.w > ATLAS_W) { x = 0; y += CELL; }
+      e.x = x; e.y = y; x += e.w;
+    });
+    var H = 1;
+    while (H < y + CELL) H *= 2;
+    canvas.width = ATLAS_W; canvas.height = H;
+    ctx.clearRect(0, 0, ATLAS_W, H);
+    ctx.fillStyle = "#fff";
+    ctx.textBaseline = "alphabetic";
+    var entries = measured.map(function (e, i) {
+      ctx.font = "600 " + e.px + "px " + fontStack(e.font);
+      ctx.direction = e.rtl ? "rtl" : "ltr";
+      ctx.textAlign = "left";
+      var m = ctx.measureText(e.text);
+      var base = e.y + CELL / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+      ctx.fillText(e.text, e.x + PAD + m.actualBoundingBoxLeft, base);
+      return {
+        id: i, lang: e.lang, text: e.text, aspect: e.w / CELL,
+        uv: [e.x / ATLAS_W, 1 - (e.y + CELL) / H, (e.x + e.w) / ATLAS_W, 1 - e.y / H]
+      };
+    });
+    return { canvas: canvas, entries: entries };
+  }
+  /* ---------- laying sentences along invisible guide surfaces ---------- */
+  var COMP = { STEM: 0, LEAF: 1, CENTRE: 2, PETAL: 3, SEPAL: 4 };
+  var EPS = 1e-3;
+
+  function pushWord(ctx, o) {
+    var tc = (o.ta + o.tb) / 2;
+    var ab = o.line(tc);
+    var poses = [0, 1].map(function (pose) {
+      var Pa = o.S.apply(null, o.line(o.ta).concat(pose));
+      var Pb = o.S.apply(null, o.line(o.tb).concat(pose));
+      var P = o.S(ab[0], ab[1], pose);
+      var Su = vscale(vsub(o.S(ab[0] + EPS, ab[1], pose), o.S(ab[0] - EPS, ab[1], pose)), 1 / (2 * EPS));
+      var Sv = vscale(vsub(o.S(ab[0], ab[1] + EPS, pose), o.S(ab[0], ab[1] - EPS, pose)), 1 / (2 * EPS));
+      var T = vsub(Pb, Pa);
+      T = vlen(T) > 1e-9 ? vnorm(T) : v3(1, 0, 0);
+      var N = vcross(Su, Sv);
+      if (vlen(N) < 1e-7) N = v3(0, 0, 1);
+      N = vnorm(N);
+      N = vnorm(vsub(N, vscale(T, vdot(N, T))));
+      /* bend along the reading direction and across the glyph height */
+      var cx = vdot(N, vsub(vscale(vadd(Pa, Pb), 0.5), P));
+      var qa = vdot(Sv, T), qb = -vdot(Su, T);
+      var Wq = vadd(vscale(Su, qa), vscale(Sv, qb));
+      var cy = 0;
+      if (vlen(Wq) > 1e-9) {
+        var s = o.h / 2 / vlen(Wq);
+        var Pl = o.S(ab[0] + qa * s, ab[1] + qb * s, pose);
+        var Pr = o.S(ab[0] - qa * s, ab[1] - qb * s, pose);
+        cy = vdot(N, vsub(vscale(vadd(Pl, Pr), 0.5), P));
+      }
+      return { P: P, T: T, N: N, cx: cx, cy: cy, len: vlen(vsub(Pa, Pb)) };
+    });
+    var w = { pose: poses, h: o.h, ph: o.ph, tc: tc, ab: ab };
+    o.decorate(w);
+    ctx.out.push(w);
+  }
+
+  function layLine(ctx, o) {
+    var fill = o.fill === undefined ? 1.3 : o.fill;
+    var minH = o.minH === undefined ? 0.012 : o.minH;
+    var maxH = o.maxH === undefined ? 1 : o.maxH;
+    var gap = o.gap === undefined ? 0.2 : o.gap;
+    var hScale = o.hScale || function () { return 1; };
+    function at(t, pose) {
+      var ab = o.line(t);
+      return o.S(ab[0], ab[1], pose === undefined ? 1 : pose);
+    }
+    function speed(t) { return vlen(vsub(at(t), at(t + EPS))) / EPS; }
+    function heightAt(t) {
+      if (!o.next) return hScale(t);
+      var P = at(t);
+      var T = vnorm(vsub(at(t + EPS), at(t - EPS)));
+      var nb = o.next(t);
+      var d = vsub(o.S(nb[0], nb[1], 1), P);
+      d = vsub(d, vscale(T, vdot(d, T)));
+      return Math.min(maxH, vlen(d) * fill * hScale(t));
+    }
+    var t = o.t0 + ctx.rnd() * 0.05 * (o.t1 - o.t0);
+    var guard = 0;
+    while (t < o.t1 && guard++ < 500) {
+      var sp = speed(t);
+      if (sp < 1e-5) break;
+      var h = heightAt(t) * (0.84 + ctx.rnd() * 0.3);
+      if (h < minH) { t += (minH * 2.5) / sp; continue; }
+      var ph = ctx.picker.next(((o.t1 - t) * sp) / h);
+      if (!ph) break;
+      var len = ph.aspect * h;
+      var dt = len / sp;
+      dt = len / speed(t + dt / 2);
+      if (t + dt > o.t1) break;
+      pushWord(ctx, { S: o.S, line: o.line, ta: t, tb: t + dt, h: h, ph: ph, decorate: o.decorate });
+      t += dt + (gap * h) / sp;
+    }
+  }
+
+  function pack(words, rnd) {
+    var n = words.length;
+    function A(k) { return new Float32Array(n * k); }
+    var at = {
+      iPos0: A(3), iPos1: A(3), iTan0: A(3), iTan1: A(3), iNrm0: A(3), iNrm1: A(3),
+      iHinge: A(3), iSwirl: A(3), iUV: A(4), iShape: A(4), iFrom: A(4), iColor: A(4), iMeta: A(4)
+    };
+    words.forEach(function (w, i) {
+      var p0 = w.pose[0], p1 = w.pose[1];
+      at.iPos0.set(p0.P, i * 3); at.iPos1.set(p1.P, i * 3);
+      at.iTan0.set(p0.T, i * 3); at.iTan1.set(p1.T, i * 3);
+      at.iNrm0.set(p0.N, i * 3); at.iNrm1.set(p1.N, i * 3);
+      at.iHinge.set(w.hinge, i * 3);
+      at.iUV.set(w.ph.uv, i * 4);
+      at.iShape.set([p1.len, w.h, p1.cx, p1.cy], i * 4);
+      /* journey start: drifts in from the nearby dark, mostly sides, slightly above */
+      var a = rnd() * Math.PI * 2, el = (rnd() - 0.35) * 1.1, rad = 1.4 + rnd() * 2.8;
+      at.iFrom.set([
+        Math.cos(a) * Math.cos(el) * rad, Math.sin(el) * rad,
+        Math.sin(a) * Math.cos(el) * rad, w.delay
+      ], i * 4);
+      var seed = rnd();
+      at.iSwirl.set([
+        Math.sin(seed * 81.0) * 0.9, (0.4 + Math.cos(seed * 37.0) * 0.5) * 0.9,
+        Math.cos(seed * 53.0) * 0.9
+      ], i * 3);
+      at.iColor.set([w.color[0], w.color[1], w.color[2], seed], i * 4);
+      at.iMeta.set([w.comp, w.open || 0, w.sway || 0, w.aux || 0], i * 4);
+    });
+    return at;
+  }
+
+  /* ---------- guides: stem, leaves, sepals, 72 petals, spiral centre ---------- */
+  var DEG = Math.PI / 180;
+  var GOLDEN = 137.50776 * DEG;
+  var PAL = {
+    petal: [[0, "#3f0619"], [0.2, "#7c0f38"], [0.42, "#bf1f5c"], [0.64, "#e4517f"], [0.84, "#f594b1"], [1, "#fcd6df"]],
+    innerPetal: [[0, "#4a0626"], [0.4, "#9a1050"], [0.75, "#d43c78"], [1, "#f287ac"]],
+    edge: [[0, "#f6a9bf"], [0.55, "#fbc9d3"], [1, "#f1cf9f"]],
+    centre: [[0, "#fbedc8"], [0.5, "#ecc58a"], [1, "#c9607f"]],
+    stem: [[0, "#0d3524"], [0.5, "#1d6a45"], [1, "#4f9d6e"]],
+    leaf: [[0, "#13492f"], [0.45, "#2f8f5c"], [1, "#a8d8b0"]],
+    sepal: [[0, "#164a31"], [1, "#86c196"]]
+  };
+  var STEM = { P0: v3(0, 0, 0), P1: v3(0.75, 2.2, -0.4), P2: v3(-0.6, 4.25, 0.4), P3: v3(0.05, 6.0, 0.12) };
+  function stemPoint(t) {
+    var s = 1 - t;
+    return vadd(
+      vadd(vscale(STEM.P0, s * s * s), vscale(STEM.P1, 3 * s * s * t)),
+      vadd(vscale(STEM.P2, 3 * s * t * t), vscale(STEM.P3, t * t * t))
+    );
+  }
+  function stemTangent(t) {
+    var s = 1 - t;
+    return vnorm(vadd(
+      vadd(vscale(vsub(STEM.P1, STEM.P0), 3 * s * s), vscale(vsub(STEM.P2, STEM.P1), 6 * s * t)),
+      vscale(vsub(STEM.P3, STEM.P2), 3 * t * t)
+    ));
+  }
+
+  function buildFlower(entries, density) {
+    var rnd = rng32(11);
+    var ctx = { rnd: rnd, picker: new Picker(entries, rnd), out: [] };
+    function sp(x) { return x / Math.sqrt(density); }
+    var headBase = STEM.P3.slice();
+    var axis = vnorm(vlerp(vnorm(vsub(STEM.P3, STEM.P2)), v3(0, 1, 0), 0.55));
+    /* rotation taking +Y to the head axis (Rodrigues) */
+    var rotAxis = vcross(v3(0, 1, 0), axis);
+    var rotSin = vlen(rotAxis), rotCos = axis[1];
+    rotAxis = rotSin > 1e-9 ? vscale(rotAxis, 1 / rotSin) : v3(1, 0, 0);
+    function toWorld(p) {
+      var r = vadd(
+        vadd(vscale(p, rotCos), vscale(vcross(rotAxis, p), rotSin)),
+        vscale(rotAxis, vdot(rotAxis, p) * (1 - rotCos))
+      );
+      return vadd(r, headBase);
+    }
+    function swayOf(P) { return clamp(P[1] / headBase[1], 0, 1.3); }
+
+    /* stem: parallel-transported frames along the parametric t */
+    var SEG = 300, normals = [], binormals = [];
+    var Nn = v3(1, 0, 0);
+    for (var i = 0; i <= SEG; i++) {
+      var T = stemTangent(i / SEG);
+      Nn = vnorm(vsub(Nn, vscale(T, vdot(Nn, T))));
+      normals.push(Nn);
+      binormals.push(vnorm(vcross(T, Nn)));
+    }
+    function stemR(t) {
+      return 0.075 + 0.045 * Math.pow(1 - t, 1.4) + 0.06 * Math.pow(1 - smooth(0, 0.05, t), 2);
+    }
+    function stemSurface(rScale) {
+      return function (t, ang) {
+        var tt = clamp(t, 0, 1);
+        var C = stemPoint(tt);
+        var idx = Math.round(tt * SEG);
+        var r = stemR(tt) * rScale;
+        return vadd(C, vadd(vscale(normals[idx], Math.cos(ang) * r), vscale(binormals[idx], Math.sin(ang) * r)));
+      };
+    }
+    [{ n: 9, r: 1, tw: 1.7, c: 1 }, { n: 7, r: 0.7, tw: -1.25, c: 0.6 }].forEach(function (L) {
+      var S = stemSurface(L.r);
+      for (var s = 0; s < L.n; s++) {
+        (function (s) {
+          var a0 = (s / L.n) * Math.PI * 2 + rnd() * 0.25;
+          layLine(ctx, {
+            S: S,
+            line: function (t) { return [t, a0 + L.tw * Math.PI * 2 * t]; },
+            next: function (t) { return [t, a0 + (Math.PI * 2) / L.n + L.tw * Math.PI * 2 * t]; },
+            t0: 0.004, t1: 0.995, fill: 1.25, maxH: 0.14,
+            decorate: function (w) {
+              var c = paletteColor(PAL.stem, w.tc + (rnd() - 0.5) * 0.18);
+              var m = L.c * (1 - 0.45 * smooth(0.85, 1, w.tc));
+              w.comp = COMP.STEM; w.color = vscale(c, m); w.delay = w.tc;
+              w.hinge = w.pose[1].P.slice(); w.sway = swayOf(w.pose[1].P);
+            }
+          });
+        })(s);
+      }
+    });
+
+    /* leaves: three, rib + veins + contour chain */
+    var leaves = [
+      { t: 0.24, az: 205, L: 2.3, W: 0.66, elev: [80, 26], droop: [4, 46], fold: [1.2, 0.34], twist: 0.35 },
+      { t: 0.43, az: 28, L: 2.0, W: 0.58, elev: [82, 30], droop: [4, 42], fold: [1.2, 0.3], twist: -0.4 },
+      { t: 0.62, az: 118, L: 1.45, W: 0.44, elev: [84, 36], droop: [4, 36], fold: [1.2, 0.34], twist: 0.3 }
+    ];
+    leaves.forEach(function (lf, li) {
+      var base = stemPoint(lf.t);
+      var D = v3(Math.cos(lf.az * DEG), 0, Math.sin(lf.az * DEG));
+      base = vadd(base, vscale(D, stemR(lf.t) * 0.8));
+      var up = v3(0, 1, 0);
+      var Lt = vnorm(vcross(D, up));
+      var N = 72;
+      var mid = [0, 1].map(function (pose) {
+        var arr = [], x = 0, y = 0;
+        for (var i = 0; i <= N; i++) {
+          var e = (lf.elev[pose] - lf.droop[pose] * Math.pow(i / N, 1.4)) * DEG;
+          arr.push([x, y, e]);
+          x += (Math.cos(e) * lf.L) / N;
+          y += (Math.sin(e) * lf.L) / N;
+        }
+        return arr;
+      });
+      function shape(u) { return Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), 0.62))), 0.85); }
+      function S(u, v, pose) {
+        var f = clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(f)), k = f - i;
+        var A = mid[pose][i], B = mid[pose][i + 1];
+        var x = A[0] + (B[0] - A[0]) * k, y = A[1] + (B[1] - A[1]) * k, e = A[2] + (B[2] - A[2]) * k;
+        var nUp = vadd(vscale(D, -Math.sin(e)), vscale(up, Math.cos(e)));
+        var tw = lf.twist * u;
+        var lat = vadd(vscale(Lt, Math.cos(tw)), vscale(nUp, Math.sin(tw)));
+        var nn = vadd(vscale(Lt, -Math.sin(tw)), vscale(nUp, Math.cos(tw)));
+        var w = lf.W * shape(u) * (pose === 0 ? 0.4 : 1);
+        return vadd(
+          vadd(vadd(base, vscale(D, x)), vscale(up, y)),
+          vadd(vscale(lat, v * w),
+            vscale(nn, lf.fold[pose] * Math.abs(v) * w * 0.8 + 0.04 * lf.W * Math.sin(u * 11 + v * 3) * v * v))
+        );
+      }
+      var hinge = S(0, 0, 1);
+      function deco(kind) {
+        return function (w) {
+          var u = w.ab[0], v = w.ab[1];
+          var tone = kind === "rib" ? 0.92 : kind === "edge" ? 0.85 : 0.38 + 0.5 * Math.abs(v);
+          var c = paletteColor(PAL.leaf, tone + (rnd() - 0.5) * 0.1);
+          if (kind === "rib") c = vscale(c, 1.1);
+          w.comp = COMP.LEAF; w.color = c; w.hinge = hinge; w.sway = swayOf(hinge);
+          w.delay = clamp(li * 0.14 + u * 0.5 + Math.abs(v) * 0.16 + rnd() * 0.08, 0, 1);
+          w.open = li * 0.2;
+        };
+      }
+      layLine(ctx, {
+        S: S, line: function (t) { return [t, 0]; }, t0: 0.02, t1: 0.97,
+        hScale: function (t) { return 0.035 + 0.045 * Math.sin(Math.PI * Math.min(1, t * 1.2)); },
+        decorate: deco("rib")
+      });
+      var veins = Math.round(30 * Math.sqrt(density)), kk = 0.38, du = 0.98 / veins;
+      [-1, 1].forEach(function (side) {
+        for (var j = 0; j < veins; j++) {
+          (function (j) {
+            var u0 = j * du + 0.02;
+            layLine(ctx, {
+              S: S,
+              line: function (t) { return [u0 + kk * t, side * t]; },
+              next: function (t) { return [u0 + du + kk * t, side * t]; },
+              t0: 0.07, t1: Math.min(0.93, (0.995 - u0) / kk),
+              fill: 1.6, minH: 0.014, maxH: 0.12, decorate: deco("vein")
+            });
+          })(j);
+        }
+        layLine(ctx, {
+          S: S, line: function (t) { return [t, side * 0.985]; }, t0: 0.03, t1: 0.985,
+          hScale: function () { return 0.045; }, gap: 0.12, decorate: deco("edge")
+        });
+      });
+    });
+
+    /* head: shared petal guide */
+    function petalShape(u) {
+      var x = 2 * Math.pow(clamp(u, 0, 1), 1.3) - 1;
+      return Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(x), 2.4)));
+    }
+    function sepalShape(u) {
+      return Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), 0.55))), 1.1);
+    }
+    function petalGuide(P) {
+      var N = 64;
+      var er = v3(Math.cos(P.theta), 0, Math.sin(P.theta));
+      var cl = [0, 1].map(function (pose) {
+        var phi = P.phi[pose] * DEG, bend = P.bend[pose] * DEG;
+        var arr = [], rho = 0, y = 0;
+        for (var k = 0; k <= N; k++) {
+          var a = phi + bend * Math.pow(k / N, 1.5);
+          arr.push([rho, y, a]);
+          rho += (Math.sin(a) * P.L) / N;
+          y += (Math.cos(a) * P.L) / N;
+        }
+        return arr;
+      });
+      var up = v3(0, 1, 0);
+      return function (u, v, pose) {
+        var f = clamp(u, 0, 1) * N, k = Math.min(N - 1, Math.floor(f)), q = f - k;
+        var A = cl[pose][k], B = cl[pose][k + 1];
+        var rho = P.r0 + A[0] + (B[0] - A[0]) * q;
+        var y = A[1] + (B[1] - A[1]) * q;
+        var a = A[2] + (B[2] - A[2]) * q;
+        var w = P.W * P.shape(u);
+        var s = v * w;
+        var Rw = Math.max(rho, 0.1) / Math.max(P.wrap[pose], 0.05);
+        var al = clamp(s / Rw, -2.6, 2.6);
+        var c = vscale(er, rho - Rw);
+        var ea = v3(Math.cos(P.theta + al), 0, Math.sin(P.theta + al));
+        var nin = vadd(vscale(ea, -Math.cos(a)), vscale(up, Math.sin(a)));
+        var cup = P.cup[pose] * w * v * v * (0.4 + 0.6 * u);
+        var roll = P.roll[pose] * w * (smooth(0.45, 1, u) * Math.pow(Math.abs(v), 2.5) + 0.45 * smooth(0.8, 1, u));
+        var ruffle = 0.05 * P.W * Math.sin(u * 11 + v * 4 + P.seed) * v * v * u;
+        return toWorld(vadd(
+          vadd(c, vscale(ea, Rw)),
+          vadd(vscale(up, y + P.lift), vscale(nin, cup - roll + ruffle))
+        ));
+      };
+    }
+
+    var TINTS = ["#9e0f3e", "#c2187a", "#f7c8d2", "#f2d9bf"].map(hexLinear);
+    function drawPetal(P, comp, palette, k, dBase, openDelay) {
+      var S = petalGuide(P);
+      var tint = TINTS[Math.floor(rnd() * TINTS.length)];
+      var tintAmt = comp === COMP.PETAL ? 0.12 + rnd() * 0.22 : 0;
+      var hinge = S(0, 0, 1);
+      var K = Math.round(clamp((2 * P.W) / sp(0.078), 5, 34));
+      var sheets = (k > 0.35 || comp === COMP.SEPAL) ? [0, 1] : [0];
+      sheets.forEach(function (sheet) {
+        var off = -0.024 * P.W;
+        var Ss = sheet ? function (u, v, pose) {
+          var p = S(u, v, pose);
+          var n = vcross(
+            vsub(S(u + EPS, v, pose), S(u - EPS, v, pose)),
+            vsub(S(u, v + EPS, pose), S(u, v - EPS, pose))
+          );
+          return vadd(p, vscale(vnorm(n), off));
+        } : S;
+        for (var j = 0; j < K; j++) {
+          (function (j) {
+            var v0 = -1 + ((j + 0.5 + sheet * 0.5) * 2) / K;
+            if (v0 >= 0.999) return;
+            layLine(ctx, {
+              S: Ss,
+              line: function (t) { return [t, v0]; },
+              next: function (t) { return [t, v0 + 2 / K]; },
+              t0: 0.03, t1: 0.985, fill: 1.42, minH: 0.012, maxH: 0.13,
+              decorate: function (w) {
+                var u = w.tc;
+                var tone = 0.06 + u * 0.78 + Math.abs(v0) * 0.08 + (rnd() - 0.5) * 0.12;
+                var c = vlerp(paletteColor(palette, tone), tint, tintAmt);
+                c = vscale(c, (0.55 + 0.45 * smooth(0, 0.55, u)) * (sheet ? 0.55 : 1));
+                w.comp = comp; w.color = c; w.hinge = hinge;
+                w.delay = clamp(dBase + u * 0.06 + rnd() * 0.04, 0, 1);
+                w.open = openDelay; w.sway = 1; w.aux = k;
+              }
+            });
+          })(j);
+        }
+      });
+      [-1, 1].forEach(function (side) {
+        layLine(ctx, {
+          S: S, line: function (t) { return [t, side * 0.975]; }, t0: 0.04, t1: 0.995,
+          hScale: function () { return comp === COMP.SEPAL ? 0.04 : 0.032 + 0.03 * k; },
+          gap: 0.1,
+          decorate: function (w) {
+            var c = comp === COMP.SEPAL
+              ? paletteColor(PAL.sepal, 0.9)
+              : vscale(vlerp(paletteColor(PAL.edge, rnd() * 0.7 + 0.3 * w.tc), tint, tintAmt), 0.62 + 0.18 * k);
+            w.comp = comp; w.color = c; w.hinge = hinge;
+            w.delay = clamp(dBase + 0.03 + w.tc * 0.05, 0, 1);
+            w.open = openDelay; w.sway = 1; w.aux = k;
+          }
+        });
+      });
+    }
+
+    for (var si = 0; si < 5; si++) {
+      drawPetal({
+        theta: (si / 5) * Math.PI * 2 + 0.3, r0: 0.34, L: 1.05 + rnd() * 0.2, W: 0.3,
+        lift: -0.12, seed: rnd() * 6, shape: sepalShape,
+        phi: [12, 118 + rnd() * 10], bend: [-14, 26], wrap: [0.9, 0.2], cup: [0.6, 0.3], roll: [0, 0]
+      }, COMP.SEPAL, PAL.sepal, 0.5, 0.16 + rnd() * 0.06, rnd() * 0.04);
+    }
+
+    var NP = 72;
+    for (var pi = 0; pi < NP; pi++) {
+      var k = pi / (NP - 1);
+      var jit = function () { return rnd() - 0.5; };
+      drawPetal({
+        theta: pi * GOLDEN + jit() * 0.15,
+        r0: 0.26 + 0.34 * k,
+        L: (0.5 + 1.9 * Math.pow(k, 0.75)) * (0.92 + rnd() * 0.16),
+        W: (0.34 + 0.98 * Math.pow(k, 0.62)) * (0.9 + rnd() * 0.2),
+        lift: 0.16 * (1 - k) - 0.04,
+        seed: rnd() * 6,
+        shape: petalShape,
+        phi: [3 + 16 * k, 5 + 100 * Math.pow(k, 1.3) + jit() * 10],
+        bend: [-(8 + 58 * Math.pow(k, 1.2)), -14 + 52 * k + jit() * 8],
+        wrap: [1.0, Math.max(0.12, 0.95 - 0.8 * k)],
+        cup: [1.0, 0.95 - 0.5 * k],
+        roll: [0, 0.4 * k]
+      }, COMP.PETAL, k < 0.3 ? PAL.innerPetal : PAL.petal, k,
+      (1 - k) * 0.66, clamp((1 - k) * 0.72 + rnd() * 0.05, 0, 1));
+    }
+
+    var domes = [
+      { R: 0.27, hgt: 0.16, lift: 0.08, arms: 5, turns: 3.6, dir: 1 },
+      { R: 0.17, hgt: 0.12, lift: 0.17, arms: 4, turns: 2.6, dir: -1 }
+    ];
+    domes.forEach(function (d, di) {
+      function dome(r) { return d.hgt * Math.pow(Math.max(0, 1 - Math.pow(r / d.R, 2)), 0.7); }
+      function S(r, ang) { return toWorld(v3(r * Math.cos(ang), d.lift + dome(r), r * Math.sin(ang))); }
+      for (var a = 0; a < d.arms; a++) {
+        (function (a) {
+          var a0 = (a / d.arms) * Math.PI * 2 + di;
+          layLine(ctx, {
+            S: S,
+            line: function (t) { return [d.R * t, a0 + d.dir * d.turns * Math.PI * 2 * t]; },
+            next: function (t) { return [d.R * t, a0 + (d.dir * Math.PI * 2) / d.arms + d.dir * d.turns * Math.PI * 2 * t]; },
+            t0: 0.06, t1: 0.99, fill: 1.4, minH: 0.006, maxH: 0.05,
+            hScale: function (t) { return 0.55 + 0.45 * t; },
+            decorate: function (w) {
+              var t = w.ab[0] / d.R;
+              var c = vscale(paletteColor(PAL.centre, t * 0.9 + (rnd() - 0.5) * 0.12), 0.8 + 0.2 * t);
+              w.comp = COMP.CENTRE; w.color = c; w.hinge = w.pose[1].P.slice();
+              w.delay = clamp(0.92 - t * 0.14 - di * 0.02 + rnd() * 0.02, 0, 1);
+              w.sway = 1;
+            }
+          });
+        })(a);
+      }
+    });
+
+    var langs = {};
+    ctx.out.forEach(function (w) { langs[w.ph.lang] = 1; });
+    return {
+      attributes: pack(ctx.out, rnd),
+      count: ctx.out.length,
+      languages: Object.keys(langs).length,
+      headBase: headBase
+    };
+  }
+  /* ---------- shaders ---------- */
+  var WORD_VERT = [
+    "attribute vec3 position;",
+    "attribute vec2 uv;",
+    "attribute vec3 iPos0; attribute vec3 iPos1; attribute vec3 iTan0; attribute vec3 iTan1;",
+    "attribute vec3 iNrm0; attribute vec3 iNrm1; attribute vec3 iHinge; attribute vec3 iSwirl;",
+    "attribute vec4 iUV; attribute vec4 iShape; attribute vec4 iFrom; attribute vec4 iColor; attribute vec4 iMeta;",
+    "uniform mat4 uMVP;",
+    "uniform float uTime; uniform float uGrow; uniform float uAssemble; uniform float uBudScale;",
+    "uniform float uBloom; uniform float uLeaf; uniform float uLeafOpen; uniform float uSway;",
+    "uniform vec3 uHeadPos; uniform vec3 uHeadBase;",
+    "uniform vec3 uCamPos; uniform vec3 uCamRight; uniform vec3 uCamUp;",
+    "varying vec2 vUv; varying vec4 vRect; varying vec3 vColor;",
+    "varying float vVis; varying float vFly; varying float vElec; varying vec3 vNeon;",
+    "mat3 rotZX(float az, float ax) {",
+    "  float cz = 1.0 - az * az * 0.5; float sz = az; float cx = 1.0 - ax * ax * 0.5; float sx = ax;",
+    "  return mat3(cz, sz, 0.0, -sz, cz, 0.0, 0.0, 0.0, 1.0) * mat3(1.0, 0.0, 0.0, 0.0, cx, sx, 0.0, -sx, cx);",
+    "}",
+    "void main() {",
+    "  float comp = iMeta.x;",
+    "  float seed = iColor.w;",
+    "  vUv = uv; vRect = iUV;",
+    "  vec2 p = position.xy;",
+    "  float len = iShape.x; float h = iShape.y;",
+    "  float local; float uo; float raw; float rate;",
+    "  if (comp < 0.5) {",
+    "    raw = (uGrow * 1.07 - iFrom.w) / 0.07; rate = 1.5; uo = 1.0;",
+    "  } else if (comp < 1.5) {",
+    "    raw = (uLeaf - iFrom.w * 0.72) / 0.28; rate = 3.5;",
+    "    uo = smoothstep(0.0, 1.0, clamp((uLeafOpen - iMeta.y * 0.6) / 0.4, 0.0, 1.0));",
+    "  } else {",
+    "    raw = (uAssemble - iFrom.w * 0.94) / 0.06; rate = 1.8;",
+    "    uo = comp < 2.5 ? 1.0 : smoothstep(0.0, 1.0, clamp((uBloom - iMeta.y) / 0.26, 0.0, 1.0));",
+    "  }",
+    "  local = clamp(raw, 0.0, 1.0);",
+    "  vElec = raw < 1.0 ? 1.0 : exp(-(raw - 1.0) * rate);",
+    "  vNeon = comp < 1.5 ? vec3(0.18, 1.0, 0.42) : mix(vec3(1.0, 0.1, 0.5), vec3(1.0, 0.28, 0.78), seed);",
+    "  vec3 d0 = iPos0 - iHinge; vec3 d1 = iPos1 - iHinge;",
+    "  vec3 target = iHinge + normalize(mix(d0, d1, uo) + 1e-6) * mix(length(d0), length(d1), uo);",
+    "  vec3 T = normalize(mix(iTan0, iTan1, uo));",
+    "  vec3 N = normalize(mix(iNrm0, iNrm1, uo));",
+    "  N = normalize(N - dot(N, T) * T);",
+    "  float scale = 1.0;",
+    "  if (comp > 1.5) {",
+    "    target = uHeadPos + uBudScale * (target - uHeadBase);",
+    "    scale = uBudScale;",
+    "  }",
+    "  float sw = iMeta.z * uSway;",
+    "  mat3 R = rotZX(sw * 0.028 * sin(uTime * 0.5), sw * 0.02 * sin(uTime * 0.37 + 1.3));",
+    "  target = R * target; T = R * T; N = R * N;",
+    "  vec3 B = cross(N, T);",
+    "  len *= scale; h *= scale;",
+    "  vec3 surf = T * (p.x * len) + B * (p.y * h)",
+    "            + N * (iShape.z * scale * 4.0 * p.x * p.x + iShape.w * scale * 4.0 * p.y * p.y);",
+    "  float e = 1.0 - pow(1.0 - local, 3.0);",
+    "  vec3 O = target + iFrom.xyz;",
+    "  if (O.y < 0.2) O.y = 0.2 + fract(seed * 13.0);",
+    "  vec3 swirl = iSwirl;",
+    "  vec3 C = mix(O, target, 0.45) + swirl + cross(normalize(target - O + 1e-5), vec3(0.0, 1.0, 0.0)) * 1.1;",
+    "  vec3 pos = (1.0 - e) * (1.0 - e) * O + 2.0 * (1.0 - e) * e * C + e * e * target;",
+    "  float settle = smoothstep(0.55, 1.0, local);",
+    "  vec3 bill = (uCamRight * p.x * len + uCamUp * p.y * h) * mix(0.35, 1.0, e);",
+    "  vec3 wp = pos + mix(bill, surf, settle);",
+    "  vVis = smoothstep(0.02, 0.45, local);",
+    "  vFly = 1.0 - settle;",
+    "  vec3 V = normalize(uCamPos - wp);",
+    "  vec3 L = normalize(vec3(0.45, 0.85, 0.55));",
+    "  float diff = abs(dot(N, L));",
+    "  float rim = pow(1.0 - abs(dot(N, V)), 3.0);",
+    "  vec3 base = iColor.rgb;",
+    "  vColor = base * (0.28 + 0.8 * diff) * vec3(1.0, 0.95, 0.97)",
+    "         + vec3(1.0, 0.86, 0.62) * rim * 0.12 * (0.3 + dot(base, vec3(0.33)));",
+    "  if (wp.y < 0.0) vVis = 0.0;",
+    "  gl_Position = uMVP * vec4(wp, 1.0);",
+    "}"
+  ].join("\n");
+
+  var FRAG_HEAD = [
+    "precision highp float;",
+    "uniform sampler2D uMap;",
+    "uniform vec2 uAtlasSize;",
+    "uniform float uEncode;",
+    "varying vec2 vUv; varying vec4 vRect; varying vec3 vColor;",
+    "varying float vVis; varying float vFly; varying float vElec; varying vec3 vNeon;",
+    "vec2 atlasUv() {",
+    "  float x = gl_FrontFacing ? vUv.x : 1.0 - vUv.x;",
+    "  return vec2(mix(vRect.x, vRect.z, x), mix(vRect.y, vRect.w, vUv.y));",
+    "}",
+    "vec3 encode(vec3 c) { return uEncode > 0.5 ? pow(max(c, vec3(0.0)), vec3(0.4545)) : c; }"
+  ].join("\n");
+
+  var SOLID_FRAG = FRAG_HEAD + "\n" + [
+    "void main() {",
+    "  if (vVis < 0.002) discard;",
+    "  vec2 uv = atlasUv();",
+    "  float a = texture2D(uMap, uv).a;",
+    "  vec2 dx = dFdx(uv * uAtlasSize); vec2 dy = dFdy(uv * uAtlasSize);",
+    "  float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));",
+    "  a *= 1.0 + lod * 0.28;",
+    "  float th = mix(1.0, 0.42, vVis);",
+    "  float cov = smoothstep(th - 0.14, th + 0.14, a);",
+    "  if (cov < 0.01) discard;",
+    "  vec3 col = vColor * (1.0 + 0.45 * vFly) + vec3(1.0, 0.9, 0.75) * 0.1 * vFly;",
+    "  col = mix(col, vNeon * 1.45, vElec * 0.92);",
+    "  gl_FragColor = vec4(encode(col), cov);",
+    "}"
+  ].join("\n");
+
+  var GLOW_FRAG = FRAG_HEAD + "\n" + [
+    "void main() {",
+    "  float g = max(vFly * 0.35, vElec * 0.5);",
+    "  if (g < 0.01 || vVis < 0.01) discard;",
+    "  float halo = texture2D(uMap, atlasUv(), 2.5).a;",
+    "  gl_FragColor = vec4(encode(mix(vColor, vNeon, vElec) * halo * g * vVis), 1.0);",
+    "}"
+  ].join("\n");
+
+  var FLOOR_VERT = [
+    "attribute vec3 position;",
+    "uniform mat4 uMVP;",
+    "varying vec3 vWorld; varying vec4 vClip;",
+    "void main() {",
+    "  vWorld = position;",
+    "  vClip = uMVP * vec4(position, 1.0);",
+    "  gl_Position = vClip;",
+    "}"
+  ].join("\n");
+
+  var FLOOR_FRAG = [
+    "precision highp float;",
+    "uniform sampler2D uRefl; uniform sampler2D uNoise;",
+    "uniform vec3 uCamPos; uniform float uEncode; uniform float uTime;",
+    "varying vec3 vWorld; varying vec4 vClip;",
+    "vec3 encode(vec3 c) { return uEncode > 0.5 ? pow(max(c, vec3(0.0)), vec3(0.4545)) : c; }",
+    "vec3 decode(vec3 c) { return uEncode > 0.5 ? pow(max(c, vec3(0.0)), vec3(2.2)) : c; }",
+    "void main() {",
+    "  vec2 suv = vClip.xy / vClip.w * 0.5 + 0.5;",
+    "  float dist = length(uCamPos - vWorld);",
+    "  float r = length(vWorld.xz);",
+    "  vec3 V = normalize(uCamPos - vWorld);",
+    "  float fres = pow(1.0 - max(V.y, 0.0), 2.0);",
+    "  float nz = texture2D(uNoise, vWorld.xz * 0.09).r - 0.5;",
+    "  float nz2 = texture2D(uNoise, vWorld.xz * 0.023 + 0.37).r - 0.5;",
+    "  vec2 duv = suv + vec2(nz, nz2) * 0.0035;",
+    "  float bias = mix(0.7, 1.9, clamp(dist / 50.0, 0.0, 1.0));",
+    "  vec3 refl = decode(texture2D(uRefl, duv, bias).rgb);",
+    "  refl *= 1.05;",
+    "  vec3 base = vec3(0.0098, 0.0060, 0.0078);",
+    "  base *= 0.55 + 0.75 * exp(-r * 0.10);",
+    "  base += vec3(0.006, 0.0016, 0.0035) * exp(-r * r * 0.045);",
+    "  float mirrorAmt = 0.97 * mix(0.55, 1.0, fres);",
+    "  vec3 col = base + max(refl, vec3(0.0)) * mirrorAmt;",
+    "  float shadow = exp(-r * r * 1.9) * 0.85 + exp(-pow(length(vWorld.xz - vec2(0.05, 0.1)), 2.0) * 0.085) * 0.45;",
+    "  col *= 1.0 - clamp(shadow, 0.0, 0.92) * 0.55;",
+    "  float fogF = 1.0 - exp(-0.0009 * dist * dist);",
+    "  col = mix(col, vec3(0.00042, 0.00010, 0.00022), fogF);",
+    "  gl_FragColor = vec4(encode(col), 1.0);",
+    "}"
+  ].join("\n");
+
+  var DUST_VERT = [
+    "attribute vec3 position; attribute float seed;",
+    "uniform mat4 uMVP; uniform float uTime; uniform float uDust; uniform float uPx;",
+    "varying float vA; varying float vS;",
+    "void main() {",
+    "  vec3 p = position;",
+    "  p.y = mod(p.y + uTime * (0.05 + seed * 0.08), 13.0);",
+    "  p.x += sin(uTime * 0.21 + seed * 40.0) * 0.35;",
+    "  p.z += cos(uTime * 0.17 + seed * 23.0) * 0.35;",
+    "  vec4 mv = uMVP * vec4(p, 1.0);",
+    "  gl_PointSize = (1.2 + seed * 2.4) * uPx * (9.0 / max(mv.w, 0.1));",
+    "  vA = uDust * (0.25 + 0.75 * pow(0.5 + 0.5 * sin(uTime * (0.7 + seed) + seed * 60.0), 2.0)) * smoothstep(0.0, 1.0, p.y);",
+    "  vS = seed;",
+    "  gl_Position = mv;",
+    "}"
+  ].join("\n");
+
+  var DUST_FRAG = [
+    "precision highp float;",
+    "uniform float uEncode;",
+    "varying float vA; varying float vS;",
+    "void main() {",
+    "  float d = length(gl_PointCoord - 0.5);",
+    "  float a = smoothstep(0.5, 0.0, d) * vA * 0.5;",
+    "  vec3 c = mix(vec3(1.0, 0.72, 0.82), vec3(1.0, 0.86, 0.62), vS);",
+    "  vec3 col = c * a;",
+    "  if (uEncode > 0.5) col = pow(max(col, vec3(0.0)), vec3(0.4545));",
+    "  gl_FragColor = vec4(col, 1.0);",
+    "}"
+  ].join("\n");
+
+  var POST_VERT = [
+    "attribute vec2 position; varying vec2 vUv;",
+    "void main() { vUv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }"
+  ].join("\n");
+
+  var POST_FRAG = [
+    "precision highp float;",
+    "uniform sampler2D uTex; uniform sampler2D uTex2;",
+    "uniform vec2 uTexel; uniform float uMode; uniform float uEncode;",
+    "varying vec2 vUv;",
+    "vec3 tap(vec2 uv) { return texture2D(uTex, uv).rgb; }",
+    "void main() {",
+    "  vec3 col = vec3(0.0);",
+    "  if (uMode < 0.5) {",
+    "    vec3 c = tap(vUv);",
+    "    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));",
+    "    float th = uEncode > 0.5 ? 0.934 : 0.86;",
+    "    float soft = smoothstep(th - 0.2, th + 0.2, lum);",
+    "    col = c * soft;",
+    "  } else if (uMode < 1.5) {",
+    "    vec2 t = uTexel * 0.5;",
+    "    col = tap(vUv + t) * 0.25;",
+    "    col += tap(vUv - t) * 0.25;",
+    "    col += tap(vUv + vec2(t.x, -t.y)) * 0.25;",
+    "    col += tap(vUv + vec2(-t.x, t.y)) * 0.25;",
+    "  } else if (uMode < 2.5) {",
+    "    vec2 t = uTexel * 1.2;",
+    "    col = tap(vUv) * 0.25;",
+    "    col += tap(vUv + vec2(t.x, 0.0)) * 0.125;",
+    "    col += tap(vUv - vec2(t.x, 0.0)) * 0.125;",
+    "    col += tap(vUv + vec2(0.0, t.y)) * 0.125;",
+    "    col += tap(vUv - vec2(0.0, t.y)) * 0.125;",
+    "    col += tap(vUv + t) * 0.0625;",
+    "    col += tap(vUv - t) * 0.0625;",
+    "    col += tap(vUv + vec2(t.x, -t.y)) * 0.0625;",
+    "    col += tap(vUv + vec2(-t.x, t.y)) * 0.0625;",
+    "    col = col * 0.6 + texture2D(uTex2, vUv).rgb * 0.4;",
+    "  } else {",
+    "    vec3 scene = texture2D(uTex, vUv).rgb;",
+    "    vec3 bloom = texture2D(uTex2, vUv).rgb;",
+    "    col = scene + bloom * 0.35;",
+    "    float dist = distance(vUv, vec2(0.5));",
+    "    col *= smoothstep(0.8, 0.3 * 0.799, dist * (0.6 + 0.3));",
+    "    if (uEncode < 0.5) {",
+    "      col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));",
+    "    }",
+    "    col = clamp(col, 0.0, 1.0);",
+    "  }",
+    "  gl_FragColor = vec4(col, 1.0);",
+    "}"
+  ].join("\n");
+
+  /* ---------- mat4 helpers ---------- */
+  function perspective(fov, aspect, near, far) {
+    var f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
+  }
+  function lookAt(eye, center, up) {
+    var z = vnorm(vsub(eye, center));
+    var x = vnorm(vcross(up, z));
+    var y = vcross(z, x);
+    return [
+      x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0,
+      -vdot(x, eye), -vdot(y, eye), -vdot(z, eye), 1
+    ];
+  }
+  function multiply(a, b) {
+    var o = new Array(16);
+    for (var c = 0; c < 4; c++) for (var r = 0; r < 4; r++) {
+      o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    }
+    return o;
+  }
+  /* ---------- 30 s growth timeline (flower + camera together) ---------- */
+  var DURATION = 30;
+  function easeSineInOut(t) { return 0.5 - 0.5 * Math.cos(Math.PI * t); }
+  function easeSineOut(t) { return Math.sin(t * Math.PI / 2); }
+  function easePower1InOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function easeLinear(t) { return t; }
+  /* each track: [start, duration, ease, {key: [from, to]}] — later tracks
+     pick up where earlier ones left the same key */
+  var TRACKS = [
+    [0, 4, easeSineOut, { uDust: [0, 1] }],
+    [0.4, 22, easeLinear, { uAssemble: [0, 1] }],
+    [0.4, 10, easePower1InOut, { uBudScale: [0.16, 1] }],
+    [1.0, 13.5, easeSineInOut, { uGrow: [0.06, 1] }],
+    [4.5, 8.5, easeSineInOut, { uLeaf: [0, 1] }],
+    [8.5, 7.5, easeSineInOut, { uLeafOpen: [0, 1] }],
+    [10, 13, easeSineInOut, { uBloom: [0, 1] }],
+    [22, 4, easeSineInOut, { uSway: [0, 1] }],
+    [0, 10, easeSineInOut, { radius: [4.2, 7.2], az: [32, 68], el: [13, 14] }],
+    [10, 6, easeSineInOut, { radius: [7.2, 9.2], az: [68, 112], el: [14, 19] }],
+    [16, 7, easeSineInOut, { radius: [9.2, 10.5], az: [112, 162], el: [19, 30], follow: [1, 0.6], ty: [1.2, 5.6] }],
+    [23, 4, easeSineInOut, { radius: [10.5, 23], az: [162, 206], el: [30, 6], follow: [0.6, 0], ty: [5.6, 1.4] }],
+    [27, 3, easeSineInOut, { radius: [23, 21], az: [206, 236], el: [6, 5], ty: [1.4, 0.6] }]
+  ];
+  var BASE_STATE = {
+    uDust: 0, uAssemble: 0, uBudScale: 0.16, uGrow: 0.06, uLeaf: 0, uLeafOpen: 0,
+    uBloom: 0, uSway: 0, radius: 4.2, az: 32, el: 13, follow: 1, ty: 1.2
+  };
+  function timelineAt(time) {
+    var s = {};
+    for (var k in BASE_STATE) s[k] = BASE_STATE[k];
+    TRACKS.forEach(function (tr) {
+      var t = clamp((time - tr[0]) / tr[1], 0, 1);
+      if (time < tr[0]) return;
+      var e = tr[2](t);
+      for (var key in tr[3]) s[key] = mix(tr[3][key][0], tr[3][key][1], e);
+    });
+    return s;
+  }
+
+  var canvas = document.getElementById("gl");
+  var query = {};
+  try {
+    var qs = new URLSearchParams(window.location.search);
+    qs.forEach(function (v, k) { query[k] = v; });
+  } catch (e) { /* no query support: play normally */ }
+
+  var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var state = {
+    phase: 0, time: 0, free: false, paused: false, ready: false,
+    az: 236, el: 5, radius: 21, ty: 0.6,
+    tAz: 236, tEl: 5, tRadius: 21, dragging: false
+  };
+  if (query.seek !== undefined && !isNaN(Number(query.seek))) {
+    state.phase = clamp(Number(query.seek), 0, DURATION);
+    if (query.pause !== undefined) state.paused = true;
+  }
+  if (reduced && query.seek === undefined) state.phase = DURATION;
+
+  function enterFree() {
+    var s = timelineAt(DURATION);
+    state.az = state.tAz = s.az;
+    state.el = state.tEl = s.el;
+    state.radius = state.tRadius = s.radius;
+    state.ty = s.ty;
+    state.free = true;
+  }
+  if (state.phase >= DURATION) enterFree();
+
+  function start() {
+    var gl = canvas.getContext("webgl2", {
+      alpha: false, antialias: false, stencil: false, depth: true,
+      powerPreference: "high-performance"
+    });
+    var isGL2 = !!gl;
+    if (!gl) {
+      gl = canvas.getContext("webgl", {
+        alpha: false, antialias: false, stencil: false, depth: true,
+        powerPreference: "high-performance"
+      }) || canvas.getContext("experimental-webgl");
+    }
+    if (!gl) { fail("This flower needs WebGL, which this browser could not provide."); return; }
+    var instExt = isGL2 ? null : gl.getExtension("ANGLE_instanced_arrays");
+    if (!isGL2 && !instExt) { fail("This flower needs instanced WebGL drawing, which this browser could not provide."); return; }
+    if (!isGL2) gl.getExtension("OES_standard_derivatives");
+    var floatExt = isGL2 ? gl.getExtension("EXT_color_buffer_float") : null;
+    /* Software WebGL (no GPU) cannot carry full-res MSAA HDR; it renders at
+       1x without MSAA so it stays responsive. GPU devices get everything. */
+    var softwareGL = false;
+    var dbgExt = gl.getExtension("WEBGL_debug_renderer_info");
+    if (dbgExt) {
+      var rendererName = String(gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || "");
+      softwareGL = /swiftshader|llvmpipe|software/i.test(rendererName);
+    }
+    var useMSAA = isGL2 && !softwareGL;
+    var halfLinear = isGL2 ? gl.getExtension("OES_texture_half_float_linear") : null;
+    var hdr = !!(isGL2 && floatExt);
+    var encode = hdr ? 0 : 1;
+
+    function divisor(loc, n) {
+      if (isGL2) gl.vertexAttribDivisor(loc, n); else instExt.vertexAttribDivisorANGLE(loc, n);
+    }
+    function drawInstanced(count, indexCount) {
+      if (isGL2) gl.drawElementsInstanced(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0, count);
+      else instExt.drawElementsInstancedANGLE(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0, count);
+    }
+
+    function shader(type, src) {
+      var s = gl.createShader(type);
+      var prefix = "";
+      if (isGL2 && type === gl.VERTEX_SHADER) {
+        prefix = "#version 300 es\n#define attribute in\n#define varying out\n";
+      } else if (isGL2) {
+        prefix = "#version 300 es\nprecision highp float;\n#define varying in\n#define texture2D texture\n" +
+          "out vec4 fragColor;\n#define gl_FragColor fragColor\n";
+      } else if (type === gl.FRAGMENT_SHADER) {
+        prefix = "#extension GL_OES_standard_derivatives : enable\n";
+      }
+      gl.shaderSource(s, prefix + src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    function program(vs, fs) {
+      var p = gl.createProgram();
+      gl.attachShader(p, shader(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (var i = 0; i < n; i++) {
+        var info = gl.getActiveUniform(p, i);
+        u[info.name] = gl.getUniformLocation(p, info.name);
+      }
+      return { p: p, u: u };
+    }
+
+    var small = Math.min(window.innerWidth, window.innerHeight) < 700;
+    var density = (small || softwareGL) ? 0.6 : 1;
+    var atlas = buildAtlas();
+    var flower = buildFlower(atlas.entries, density);
+    var count = flower.count;
+
+    var solidProg = program(WORD_VERT, SOLID_FRAG);
+    var glowProg = program(WORD_VERT, GLOW_FRAG);
+    var floorProg = program(FLOOR_VERT, FLOOR_FRAG);
+    var dustProg = program(DUST_VERT, DUST_FRAG);
+    var postProg = program(POST_VERT, POST_FRAG);
+
+    /* atlas texture: mipmaps + anisotropy, like the reference */
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas.canvas);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    var anisoExt = gl.getExtension("EXT_texture_filter_anisotropic");
+    if (anisoExt) {
+      gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT,
+        Math.min(8, gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    }
+
+    /* soft noise for the mirror ripple */
+    var noiseTex = gl.createTexture();
+    (function () {
+      var s = 128, c = document.createElement("canvas");
+      c.width = c.height = s;
+      var g = c.getContext("2d"), img = g.createImageData(s, s);
+      var nrnd = rng32(7);
+      for (var i = 0; i < s * s; i++) {
+        var v = 110 + nrnd() * 40;
+        img.data[i * 4] = v; img.data[i * 4 + 1] = v; img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, noiseTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    })();
+
+    /* sentence quad: 8 segments along the reading direction so text bends */
+    var quadPos = [], quadUv = [], quadIdx = [];
+    for (var qi = 0; qi <= 8; qi++) {
+      var qx = qi / 8 - 0.5;
+      quadPos.push(qx, 0.5, 0, qx, -0.5, 0);
+      quadUv.push(qi / 8, 1, qi / 8, 0);
+      if (qi < 8) {
+        var a = qi * 2;
+        quadIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+    function makeBuffer(data, target) {
+      var buf = gl.createBuffer();
+      gl.bindBuffer(target || gl.ARRAY_BUFFER, buf);
+      gl.bufferData(target || gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      return buf;
+    }
+    var quadPosBuf = makeBuffer(new Float32Array(quadPos));
+    var quadUvBuf = makeBuffer(new Float32Array(quadUv));
+    var quadIdxBuf = makeBuffer(new Uint16Array(quadIdx), gl.ELEMENT_ARRAY_BUFFER);
+    var instAttrs = Object.keys(flower.attributes).map(function (name) {
+      var arr = flower.attributes[name];
+      return { name: name, size: arr.length / count, buf: makeBuffer(arr) };
+    });
+
+    /* warm dust, 700 motes */
+    var dustCount = 700;
+    var dustPos = new Float32Array(dustCount * 3), dustSeed = new Float32Array(dustCount);
+    var drnd = rng32(99);
+    for (var di = 0; di < dustCount; di++) {
+      var da = drnd() * Math.PI * 2, dr = 2 + Math.pow(drnd(), 0.7) * 16;
+      dustPos[di * 3] = Math.cos(da) * dr;
+      dustPos[di * 3 + 1] = drnd() * 13;
+      dustPos[di * 3 + 2] = Math.sin(da) * dr;
+      dustSeed[di] = drnd();
+    }
+    var dustPosBuf = makeBuffer(dustPos);
+    var dustSeedBuf = makeBuffer(dustSeed);
+
+    var floorBuf = makeBuffer(new Float32Array([
+      -200, 0, -200, 200, 0, -200, -200, 0, 200, 200, 0, 200
+    ]));
+    var postBuf = makeBuffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
+
+    /* ---------- render targets: HDR scene (MSAA x4), 1024 mirror, bloom chain ---------- */
+    function makeTarget(w, h, withDepth) {
+      var t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      if (hdr) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      var fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      var depth = null;
+      if (withDepth) {
+        depth = gl.createRenderbuffer();
+        gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+        gl.renderbufferStorage(gl.RENDERBUFFER,
+          isGL2 ? gl.DEPTH_COMPONENT24 : gl.DEPTH_COMPONENT16, w, h);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return { tex: t, fbo: fbo, depth: depth, w: w, h: h };
+    }
+    function freeTarget(t) {
+      if (!t) return;
+      gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo);
+      if (t.depth) gl.deleteRenderbuffer(t.depth);
+    }
+
+    var viewW = 1, viewH = 1, dpr = 1;
+    var sceneTex = null, msaaFbo = null, msaaColor = null, msaaDepth = null;
+    var reflSize = softwareGL ? 512 : 1024;
+    var reflTex = makeTarget(reflSize, reflSize, true);
+    gl.bindTexture(gl.TEXTURE_2D, reflTex.tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    var bloomDown = [], bloomUp = [];
+
+    function buildTargets() {
+      freeTarget(sceneTex);
+      bloomDown.forEach(freeTarget); bloomUp.forEach(freeTarget);
+      bloomDown = []; bloomUp = [];
+      if (msaaFbo) {
+        gl.deleteFramebuffer(msaaFbo);
+        gl.deleteRenderbuffer(msaaColor); gl.deleteRenderbuffer(msaaDepth);
+        msaaFbo = null;
+      }
+      sceneTex = makeTarget(viewW, viewH, !useMSAA);
+      if (useMSAA) {
+        msaaFbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, msaaFbo);
+        msaaColor = gl.createRenderbuffer();
+        gl.bindRenderbuffer(gl.RENDERBUFFER, msaaColor);
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, hdr ? gl.RGBA16F : gl.RGBA8, viewW, viewH);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, msaaColor);
+        msaaDepth = gl.createRenderbuffer();
+        gl.bindRenderbuffer(gl.RENDERBUFFER, msaaDepth);
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, gl.DEPTH_COMPONENT24, viewW, viewH);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, msaaDepth);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+      var w = Math.max(1, Math.floor(viewW / 2)), h = Math.max(1, Math.floor(viewH / 2));
+      for (var i = 0; i < 5; i++) {
+        w = Math.max(1, Math.floor(w / 2)); h = Math.max(1, Math.floor(h / 2));
+        bloomDown.push(makeTarget(w, h, false));
+        bloomUp.push(makeTarget(w, h, false));
+      }
+    }
+    function resize() {
+      dpr = softwareGL ? 1 : clamp(window.devicePixelRatio || 1, 1, 2);
+      var w = Math.max(1, Math.round(window.innerWidth * dpr));
+      var h = Math.max(1, Math.round(window.innerHeight * dpr));
+      if (w === viewW && h === viewH && sceneTex) return;
+      viewW = w; viewH = h;
+      canvas.width = w; canvas.height = h;
+      buildTargets();
+    }
+    var resizeTimer = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resize, 80);
+    });
+    resize();
+    /* ---------- drawing ---------- */
+    var BG_LINEAR = [0.00042, 0.00010, 0.00022];
+    function clearColor() {
+      if (encode) {
+        gl.clearColor(Math.pow(BG_LINEAR[0], 0.4545), Math.pow(BG_LINEAR[1], 0.4545),
+          Math.pow(BG_LINEAR[2], 0.4545), 1);
+      } else {
+        gl.clearColor(BG_LINEAR[0], BG_LINEAR[1], BG_LINEAR[2], 1);
+      }
+    }
+    function unbindAll() {
+      for (var i = 0; i < 16; i++) { gl.disableVertexAttribArray(i); divisor(i, 0); }
+    }
+    function bindAttr(prog, name, buf, size, instanced) {
+      if (!prog.locs) prog.locs = {};
+      var loc = prog.locs[name];
+      if (loc === undefined) loc = prog.locs[name] = gl.getAttribLocation(prog.p, name);
+      if (loc < 0) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      divisor(loc, instanced ? 1 : 0);
+    }
+
+    function drawWords(prog, tl, mvp, cam) {
+      gl.useProgram(prog.p);
+      unbindAll();
+      bindAttr(prog, "position", quadPosBuf, 3, false);
+      bindAttr(prog, "uv", quadUvBuf, 2, false);
+      instAttrs.forEach(function (a) { bindAttr(prog, a.name, a.buf, a.size, true); });
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quadIdxBuf);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      var u = prog.u;
+      gl.uniform1i(u.uMap, 0);
+      gl.uniform2f(u.uAtlasSize, atlas.canvas.width, atlas.canvas.height);
+      gl.uniform1f(u.uEncode, encode);
+      gl.uniformMatrix4fv(u.uMVP, false, mvp);
+      gl.uniform1f(u.uTime, state.time);
+      gl.uniform1f(u.uGrow, tl.uGrow);
+      gl.uniform1f(u.uAssemble, tl.uAssemble);
+      gl.uniform1f(u.uBudScale, tl.uBudScale);
+      gl.uniform1f(u.uBloom, tl.uBloom);
+      gl.uniform1f(u.uLeaf, tl.uLeaf);
+      gl.uniform1f(u.uLeafOpen, tl.uLeafOpen);
+      gl.uniform1f(u.uSway, tl.uSway);
+      gl.uniform3fv(u.uHeadPos, stemPoint(tl.uGrow));
+      gl.uniform3fv(u.uHeadBase, flower.headBase);
+      gl.uniform3fv(u.uCamPos, cam.pos);
+      gl.uniform3fv(u.uCamRight, cam.right);
+      gl.uniform3fv(u.uCamUp, cam.up);
+      drawInstanced(count, quadIdx.length);
+    }
+
+    function drawFloor(mvp, camPos) {
+      gl.useProgram(floorProg.p);
+      unbindAll();
+      bindAttr(floorProg, "position", floorBuf, 3, false);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, reflTex.tex);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, noiseTex);
+      gl.uniform1i(floorProg.u.uRefl, 0);
+      gl.uniform1i(floorProg.u.uNoise, 1);
+      gl.uniformMatrix4fv(floorProg.u.uMVP, false, mvp);
+      gl.uniform3fv(floorProg.u.uCamPos, camPos);
+      gl.uniform1f(floorProg.u.uEncode, encode);
+      gl.uniform1f(floorProg.u.uTime, state.time);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    function drawDust(tl, mvp) {
+      gl.useProgram(dustProg.p);
+      unbindAll();
+      bindAttr(dustProg, "position", dustPosBuf, 3, false);
+      bindAttr(dustProg, "seed", dustSeedBuf, 1, false);
+      gl.uniformMatrix4fv(dustProg.u.uMVP, false, mvp);
+      gl.uniform1f(dustProg.u.uTime, state.time);
+      gl.uniform1f(dustProg.u.uDust, tl.uDust);
+      gl.uniform1f(dustProg.u.uPx, Math.min(window.devicePixelRatio || 1, 2));
+      gl.uniform1f(dustProg.u.uEncode, encode);
+      gl.drawArrays(gl.POINTS, 0, dustCount);
+    }
+
+    function renderScene(fbo, w, h, tl, mvp, cam, withFloor, alphaToCoverage) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.viewport(0, 0, w, h);
+      clearColor();
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.disable(gl.CULL_FACE);
+      if (withFloor) {
+        gl.disable(gl.BLEND);
+        gl.depthMask(true);
+        drawFloor(mvp, cam.pos);
+      }
+      /* solid sentences: alpha-to-coverage on the MSAA target, else blended */
+      if (alphaToCoverage && isGL2) {
+        gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+        gl.disable(gl.BLEND);
+      } else {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      }
+      gl.depthMask(true);
+      drawWords(solidProg, tl, mvp, cam);
+      if (isGL2) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+      /* electric glow + warm dust: additive, no depth write */
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.depthMask(false);
+      drawWords(glowProg, tl, mvp, cam);
+      drawDust(tl, mvp);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
+
+    function postPass(target, mode, texA, texB, texelW, texelH) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fbo : null);
+      gl.viewport(0, 0, target ? target.w : viewW, target ? target.h : viewH);
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.useProgram(postProg.p);
+      unbindAll();
+      bindAttr(postProg, "position", postBuf, 2, false);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texA);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, texB || texA);
+      gl.uniform1i(postProg.u.uTex, 0);
+      gl.uniform1i(postProg.u.uTex2, 1);
+      gl.uniform2f(postProg.u.uTexel, texelW, texelH);
+      gl.uniform1f(postProg.u.uMode, mode);
+      gl.uniform1f(postProg.u.uEncode, encode);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    var last = performance.now();
+    var firstFrame = true;
+
+    var lastRenderAt = 0;
+    function frame(now) {
+      requestAnimationFrame(frame);
+      if (document.hidden) { last = now; return; }
+      if (softwareGL && now - lastRenderAt < 33) return;
+      lastRenderAt = now;
+      var rawDt = (now - last) / 1000;
+      var dt = Math.min(rawDt, 0.05);
+      last = now;
+      state.time += dt;
+      if (!state.paused && state.phase < DURATION) {
+        /* growth runs in real time (~30 s) even if the frame rate dips */
+        state.phase = Math.min(DURATION, state.phase + Math.min(rawDt, 0.5));
+        if (state.phase >= DURATION && !state.free) enterFree();
+      }
+      var tl = timelineAt(state.phase);
+
+      if (state.free) {
+        if (!state.dragging) state.tAz += dt * 2.1; /* autoRotateSpeed 0.35 */
+        var damp = 1 - Math.pow(1 - 0.06, dt * 60);
+        state.az += (state.tAz - state.az) * damp;
+        state.el += (state.tEl - state.el) * damp;
+        state.radius += (state.tRadius - state.radius) * damp;
+        tl.radius = state.radius; tl.az = state.az; tl.el = state.el;
+        tl.follow = 0; tl.ty = state.ty;
+      }
+
+      var aspect = viewW / viewH;
+      var bud = stemPoint(tl.uGrow);
+      bud[1] += 0.3 + 0.5 * tl.uBudScale;
+      var target = vlerp(v3(0, tl.ty, 0), bud, tl.follow);
+      var r = tl.radius / Math.min(1, aspect * 0.95);
+      var az = tl.az * DEG, el = tl.el * DEG;
+      var eye = [
+        target[0] + r * Math.cos(el) * Math.sin(az),
+        Math.max(0.25, target[1] + r * Math.sin(el)),
+        target[2] + r * Math.cos(el) * Math.cos(az)
+      ];
+      var view = lookAt(eye, target, v3(0, 1, 0));
+      var proj = perspective(38 * DEG, aspect, 0.05, 250);
+      var mvp = multiply(proj, view);
+      var cam = {
+        pos: eye,
+        right: [view[0], view[4], view[8]],
+        up: [view[1], view[5], view[9]]
+      };
+
+      /* black mirror: re-render the flower reflected, 1024, then blur-sample it */
+      var mirrorM = [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+      var mvpR = multiply(mvp, mirrorM);
+      var camR = {
+        pos: [eye[0], -eye[1], eye[2]],
+        right: [cam.right[0], -cam.right[1], cam.right[2]],
+        up: [cam.up[0], -cam.up[1], cam.up[2]]
+      };
+      renderScene(reflTex.fbo, reflTex.w, reflTex.h, tl, mvpR, camR, false, false);
+      gl.bindTexture(gl.TEXTURE_2D, reflTex.tex);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+
+      /* main scene into the HDR MSAA target */
+      if (useMSAA) {
+        renderScene(msaaFbo, viewW, viewH, tl, mvp, cam, true, true);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msaaFbo);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, sceneTex.fbo);
+        gl.blitFramebuffer(0, 0, viewW, viewH, 0, 0, viewW, viewH,
+          gl.COLOR_BUFFER_BIT, gl.NEAREST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      } else {
+        renderScene(sceneTex.fbo, viewW, viewH, tl, mvp, cam, true, false);
+      }
+
+      /* bloom: threshold 0.86, mipmap-blur chain, intensity 0.35, radius 0.6 */
+      postPass(bloomDown[0], 0, sceneTex.tex, null, 1 / viewW, 1 / viewH);
+      for (var i = 1; i < 5; i++) {
+        postPass(bloomDown[i], 1, bloomDown[i - 1].tex, null,
+          1 / bloomDown[i - 1].w, 1 / bloomDown[i - 1].h);
+      }
+      postPass(bloomUp[4], 2, bloomDown[4].tex, bloomDown[4].tex,
+        1 / bloomDown[4].w, 1 / bloomDown[4].h);
+      for (var j = 3; j >= 0; j--) {
+        postPass(bloomUp[j], 2, bloomUp[j + 1].tex, bloomDown[j].tex,
+          1 / bloomUp[j + 1].w, 1 / bloomUp[j + 1].h);
+      }
+      /* composite + vignette (offset 0.3, darkness 0.6) */
+      postPass(null, 3, sceneTex.tex, bloomUp[0].tex, 1 / viewW, 1 / viewH);
+
+      if (firstFrame) {
+        firstFrame = false;
+        state.ready = true;
+        shell.classList.add("gone");
+      }
+    }
+    requestAnimationFrame(frame);
+
+    /* ---------- controls: free orbit after the bloom, Replay, R ---------- */
+    var pointers = {};
+    var pinchDist = 0;
+    canvas.addEventListener("pointerdown", function (e) {
+      if (!state.free) return;
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
+      state.dragging = true;
+      var pts = Object.values(pointers);
+      if (pts.length === 2) pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      var prev = pointers[e.pointerId];
+      if (!prev || !state.free) return;
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var pts = Object.values(pointers);
+      if (pts.length === 2) {
+        var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (pinchDist > 0 && d > 0) {
+          state.tRadius = clamp(state.tRadius * (pinchDist / d), 2.5, 30);
+        }
+        pinchDist = d;
+        return;
+      }
+      state.tAz -= (e.clientX - prev.x) * 0.28;
+      state.tEl = clamp(state.tEl + (e.clientY - prev.y) * 0.22, 2.3, 87);
+    });
+    function endPointer(e) {
+      delete pointers[e.pointerId];
+      pinchDist = 0;
+      if (Object.keys(pointers).length === 0) state.dragging = false;
+    }
+    canvas.addEventListener("pointerup", endPointer);
+    canvas.addEventListener("pointercancel", endPointer);
+    canvas.addEventListener("wheel", function (e) {
+      if (!state.free) return;
+      e.preventDefault();
+      state.tRadius = clamp(state.tRadius * (e.deltaY > 0 ? 1.09 : 0.92), 2.5, 30);
+    }, { passive: false });
+
+    function replay() {
+      state.phase = 0;
+      state.free = false;
+      state.paused = false;
+      pointers = {};
+      state.dragging = false;
+    }
+    document.getElementById("replay").addEventListener("click", replay);
+    window.addEventListener("keydown", function (e) {
+      if (e.key === "r" || e.key === "R") replay();
+    });
+
+    window.__loveFlower = {
+      seek: function (s, pause) {
+        state.phase = clamp(s, 0, DURATION);
+        state.paused = !!pause;
+        if (state.phase >= DURATION) enterFree(); else state.free = false;
+      },
+      info: function () {
+        return {
+          sentences: count, languages: flower.languages, density: density,
+          phase: state.phase, ready: state.ready, free: state.free,
+          dpr: dpr, hdr: hdr, webgl2: isGL2
+        };
+      }
+    };
+  }
+
+  /* shell paints first, fonts load, then the flower grows */
+  requestAnimationFrame(function () {
+    loadFonts().then(function () {
+      try { start(); } catch (err) {
+        if (window.console) console.error("Love Words Flower failed to start:", err);
+        fail("The flower could not start here. Please try again.");
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
